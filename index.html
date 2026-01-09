@@ -1,0 +1,1232 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>步步点读机（三语翻译+双模式复制）</title>
+    <style>
+        body { font-family: 微软雅黑, sans-serif; max-width: 100%; margin: 0 auto; padding: 15px; background: #fff8e6; position: relative; }
+        .input-area { 
+            background: #fff; 
+            padding: 15px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            margin-bottom: 20px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center; 
+        }
+        .input-area .tip { width: calc(100% - 40px); margin-bottom: 10px; text-align: left; color: #666; font-size: 14px; }
+        #contentInput { width: calc(100% - 40px); height: 150px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; resize: vertical; margin-bottom: 10px; align-self: center; font-size: 14px; }
+        button { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
+        button:hover { opacity: 0.9; transform: scale(1.02); }
+        button:disabled { background: #ccc; cursor: not-allowed; transform: none; opacity: 0.7; }
+        button.active { background: #1976d2; color: #fff; box-shadow: 0 0 0 2px rgba(25,118,210,0.3); }
+        .small-save-btn { padding: 4px 8px; font-size: 12px; margin-left: auto; }
+        select { padding: 8px; border-radius: 5px; }
+        .sentence-list { margin-top: 20px; }
+        .sentence-item { background: #fff; padding: 15px 0; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: background 0.3s; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .english-input { color: #1976d2; font-weight: 500; font-size: 16px; }
+        .translation-input { font-size: 14px; color: #333; }
+        .spanish-input { font-size: 14px; color: #e91e63; }
+        .sentence-item.highlight { background: #e3f2fd; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .edit-input { width: calc(100% - 40px); max-width: 100%; margin: 5px 0; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; white-space: pre-wrap; word-wrap: break-word; min-height: 40px; outline: none; display: flex; align-items: flex-start; gap: 10px; text-align: left; }
+        .text-content { flex: 1; user-select: text; text-align: left; margin: 0; padding: 0; }
+        .copy-btn { padding: 5px 10px; font-size: 13px; background: #f3f4f6; color: #333; margin-left: auto; align-self: flex-start; }
+        .copy-btn:hover { background: #e5e7eb; }
+        .sentence-play-btns { margin-top: 8px; display: flex; gap: 8px; justify-content: flex-start; width: calc(100% - 40px); }
+        .sentence-play-btn { padding: 6px 12px; font-size: 13px; }
+        .play-en-btn { background: #2196f3; color: #fff; }
+        .play-zh-btn { background: #4caf50; color: #fff; }
+        .play-es-btn { background: #e91e63; color: #fff; }
+        .play-all-btn { background: #ff9800; color: #fff; }
+        .sentence-controls { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; width: calc(100% - 40px); justify-content: flex-start; }
+        .edit-btn { background: #ff9800; color: #fff; }
+        .single-loop-btn { background: #9c27b0; color: #fff; }
+        .save-btn { background: #4caf50; color: #fff; margin-left: 8px; }
+        .collect-toggle-btn { background: #f44336; color: #fff; position: absolute; top: 15px; right: 15px; z-index: 100; }
+        .whole-btn-group { background: #f5f5f5; padding: 10px; border-radius: 8px; display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+        .api-tip { color: #ff5722; font-size: 13px; margin-top: 5px; width: calc(100% - 40px); text-align: left; }
+        .collection-area { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; display: none; }
+        .collection-header { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
+        .search-input { flex: 1; min-width: 150px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .collection-item { padding: 12px 0; border-bottom: 1px dashed #eee; display: flex; justify-content: space-between; align-items: center; cursor: grab; transition: background 0.2s; }
+        .collection-item:hover { background: #f9f9f9; }
+        .collection-item:active { cursor: grabbing; }
+        .collection-name { flex: 1; }
+        .collection-actions { display: flex; gap: 8px; }
+        .drag-handle { margin-right: 10px; color: #999; cursor: grab; }
+        .drag-handle:active { cursor: grabbing; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; display: none; }
+        .modal-content { background: #fff; padding: 20px; border-radius: 8px; width: 80%; max-width: 500px; }
+        .modal-header { display:flex; justify-content: space-between; align-items:center; margin-bottom: 15px; border-bottom:1px solid #eee; padding-bottom:10px; }
+        .modal-close { cursor: pointer; font-size: 20px; color: #666; }
+        ::selection { background: #e3f2fd; }
+        /* 自动消失提示框 */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 14px;
+            z-index: 99999;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .toast.success { background: #4caf50; }
+        .toast.error { background: #f44336; }
+        .toast.warn { background: #ff9800; }
+        /* 隐藏复制容器 */
+        #hiddenCopyContainer {
+            position: absolute;
+            top: -9999px;
+            left: -9999px;
+            width: 300px;
+            height: auto;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            outline: none;
+            user-select: text;
+            white-space: pre;
+        }
+        /* 朗读语言选择框 */
+        #readLangSelect {
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 14px;
+            border: 1px solid #ddd;
+        }
+        /* 音频下载对话框 */
+        .download-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1001;
+            display: none;
+            width: 90%;
+            max-width: 350px;
+        }
+        .download-modal h3 {
+            margin: 0 0 20px 0;
+            font-size: 18px;
+            color: #333;
+            text-align: center;
+        }
+        .download-lang-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .download-lang-option {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .download-lang-option:hover {
+            border-color: #2563eb;
+            background: #f0f7ff;
+        }
+        .download-modal-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .download-modal-btn {
+            padding: 8px 20px;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+        }
+        /* 单一复制模式切换按钮样式（美观统一，节省空间） */
+        .copy-mode-toggle {
+            padding: 4px 12px;
+            font-size: 12px;
+            background: #2196f3;
+            color: white;
+        }
+        .copy-mode-toggle:hover {
+            background: #1976d2;
+            transform: scale(1.02);
+            opacity: 0.9;
+        }
+        /* 复制全文按钮样式 */
+        .copy-all-btn {
+            background: #2563eb;
+            color: #fff;
+        }
+        .copy-all-btn:hover {
+            background: #1d4ed8;
+        }
+        /* 下载音频按钮蓝色样式（原有好看的蓝色） */
+        .download-btn {
+            background: #673ab7;
+            color: #fff;
+        }
+        .download-btn:hover {
+            background: #5e35b1;
+            transform: scale(1.02);
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+    <textarea id="hiddenCopyContainer" readonly></textarea>
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <div class="download-modal" id="downloadModal">
+        <h3>选择下载音频语言</h3>
+        <div class="download-lang-options">
+            <div class="download-lang-option" data-lang="zh">中文</div>
+            <div class="download-lang-option" data-lang="en">英文</div>
+            <div class="download-lang-option" data-lang="es">西班牙语</div>
+        </div>
+        <div class="download-modal-btns">
+            <button class="download-modal-btn" id="cancelDownloadBtn">取消</button>
+        </div>
+    </div>
+
+    <h1>步步点读机（三语翻译+双模式复制）</h1>
+    <button id="collectToggleBtn" class="collect-toggle-btn">我的收藏</button>
+
+    <div class="collection-area" id="collectionArea">
+        <div class="collection-header">
+            <h3>我的收藏</h3>
+            <input type="text" id="collectionSearchInput" class="search-input" placeholder="搜索文章标题...">
+            <button id="saveSortBtn" class="save-btn" style="display:none;">保存排序</button>
+        </div>
+        <div id="collectionList" class="collection-list">
+            <div class="tip">暂无收藏文章，点击「保存文章」添加</div>
+        </div>
+        <div class="sort-hint">提示：按住文章左侧拖拽可调整顺序，调整后点击「保存排序」生效</div>
+    </div>
+
+    <div class="input-area">
+        <div class="translate-dir-group">
+            <button id="dirBtn1" class="translate-dir-btn active">1. 英文→中文+西班牙语</button>
+            <button id="dirBtn2" class="translate-dir-btn">2. 中文→英文+西班牙语</button>
+            <button id="dirBtn3" class="translate-dir-btn">3. 西班牙语→中文+英文</button>
+            <button id="saveDefaultBtn" class="save-btn small-save-btn">保存默认</button>
+        </div>
+        <div class="tip">输入格式：每行一个句子（支持空行间隔）</div>
+        <textarea id="contentInput" placeholder="请输入英文句子（每行一个），系统将自动翻译为中文+西班牙语"></textarea>
+        
+        <div style="display:flex; gap:8px; width:calc(100% - 40px);">
+            <button id="parseBtn">解析并自动翻译生成点读模块</button>
+            <button id="saveBtn" class="save-btn">保存文章</button>
+        </div>
+        <div class="api-tip">提示：使用谷歌免费TTS+翻译API，需确保网络可访问谷歌服务</div>
+    </div>
+
+    <div class="whole-btn-group">
+        <label>整篇播放：</label>
+        <button id="readWholeBtn" disabled>整篇朗读</button>
+        <select id="readLangSelect" disabled></select>
+        <button id="wholePlayModeBtn" disabled>整篇单次</button>
+        
+        <label>语速：</label>
+        <select id="rateSelect">
+            <option value="0.2">0.2倍</option>
+            <option value="0.3">0.3倍</option>
+            <option value="0.5">0.5倍</option>
+            <option value="0.6">0.6倍</option>
+            <option value="0.8">0.8倍</option>
+            <option value="1" selected>1倍（正常）</option>
+            <option value="1.5">1.5倍</option>
+            <option value="2">2倍</option>
+            <option value="3">3倍</option>
+        </select>
+        
+        <label>发音人：</label>
+        <select id="voiceSelect">
+            <option value="zh-CN" selected>中文（普通话）</option>
+            <option value="en-US">英文（美音）</option>
+            <option value="es-MX">西班牙语（墨西哥）</option>
+            <option value="zh-TW">中文（台湾）</option>
+            <option value="en-GB">英文（英音）</option>
+            <option value="en-AU">英文（澳音）</option>
+            <option value="es-ES">西班牙语（西班牙）</option>
+            <option value="es-AR">西班牙语（阿根廷）</option>
+        </select>
+        <button id="saveVoiceBtn" class="save-btn small-save-btn">保存发音人</button>
+        
+        <!-- 合并为单一复制模式切换按钮，删除多余标签，节省空间 -->
+        <button id="copyModeToggleBtn" class="copy-mode-toggle">复制模式切换</button>
+    </div>
+
+    <div class="sentence-list" id="sentenceList"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 核心状态管理
+            let isPaused = false;
+            let currentAudio = null;
+            let currentSentenceIndex = 0;
+            let currentLangIndex = 0;
+            let currentLangCombination = '';
+            let wholePlayMode = 'single';
+            let singleSentenceLoopMap = new Map();
+            let activeSentenceIdx = -1;
+            let collections = JSON.parse(localStorage.getItem('ttsArticleCollections')) || [];
+            let parsedContent = '';
+            let currentEditIdx = -1;
+            let isEditing = false;
+            let translateDir = 'en2zh';
+            let savedSentenceData = [];
+            let selectedVoice = 'zh-CN';
+            const hiddenContainer = document.getElementById('hiddenCopyContainer');
+            const toast = document.getElementById('toast');
+            const readWholeBtn = document.getElementById('readWholeBtn');
+            const readLangSelect = document.getElementById('readLangSelect');
+            const wholePlayModeBtn = document.getElementById('wholePlayModeBtn');
+            const downloadModal = document.getElementById('downloadModal');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const cancelDownloadBtn = document.getElementById('cancelDownloadBtn');
+            let currentDownloadIdx = -1;
+
+            // ########### 核心需求：单一按钮切换复制模式，节省空间 ###########
+            // 1. 本地存储持久化（默认带国旗）
+            let copyMode = localStorage.getItem('threeLangCopyMode') || 'withFlag';
+            // 2. 国旗-语言映射表
+            const langFlagMap = {
+                en: '🇬🇧',
+                zh: '🇨🇳',
+                es: '🇪🇸'
+            };
+
+            // 初始化
+            function init() {
+                loadSettings();
+                renderCollectionList();
+                bindAllEvents(); 
+                updateReadLangOptions();
+                updateCopyModeUI(); // 初始化复制模式UI
+            }
+
+            // ########### 单一按钮复制模式核心方法 ###########
+            // 1. 更新复制模式UI（单一按钮+所有复制全文按钮）
+            function updateCopyModeUI() {
+                const copyModeToggleBtn = document.getElementById('copyModeToggleBtn');
+                // 单一按钮保持文本为「复制模式切换」，通过提示反馈当前模式（也可修改按钮文本显示当前模式）
+                copyModeToggleBtn.textContent = '复制模式切换';
+                
+                // 强制更新所有「复制全文」按钮文本，区分当前模式
+                renderCopyAllBtnText();
+            }
+
+            // 2. 更新所有复制全文按钮显示文本（兼容动态生成元素）
+            function renderCopyAllBtnText() {
+                const allCopyAllBtns = document.querySelectorAll('.copy-all-btn');
+                allCopyAllBtns.forEach(btn => {
+                    btn.textContent = copyMode === 'withFlag' 
+                        ? '🇬🇧🇨🇳🇪🇸 复制单句全文' 
+                        : '复制单句全文';
+                });
+            }
+
+            // 3. 切换复制模式（单一按钮触发，持久化+UI更新）
+            function toggleCopyMode() {
+                // 切换模式（withFlag <-> withoutFlag）
+                copyMode = copyMode === 'withFlag' ? 'withoutFlag' : 'withFlag';
+                // 持久化到本地存储
+                localStorage.setItem('threeLangCopyMode', copyMode); 
+                // 刷新UI
+                updateCopyModeUI();
+                // 提示用户当前模式
+                showToast(`已切换为「${copyMode === 'withFlag' ? '带国旗' : '纯文本'}」复制模式`, 'success');
+            }
+
+            // 4. 生成单句全文复制内容（根据当前模式）
+            function generateSingleSentenceFullText(idx) {
+                if (!savedSentenceData[idx]) return '';
+                const data = savedSentenceData[idx];
+                
+                if (copyMode === 'withFlag') {
+                    // 带国旗前缀模式
+                    return `
+${langFlagMap.en} ${data.english}
+${langFlagMap.zh} ${data.translation}
+${langFlagMap.es} ${data.spanish}
+`.trim();
+                } else {
+                    // 无前缀纯文本模式
+                    return `
+${data.english}
+${data.translation}
+${data.spanish}
+`.trim();
+                }
+            }
+
+            // ########### 原有功能方法（简化：移除悬浮效果） ###########
+            function loadSettings() {
+                const defaultSettings = JSON.parse(localStorage.getItem('translateDefaultSettings')) || {};
+                if (defaultSettings.translateDir) {
+                    translateDir = defaultSettings.translateDir;
+                    updateTranslateDirUI(translateDir);
+                }
+                if (defaultSettings.selectedVoice) {
+                    selectedVoice = defaultSettings.selectedVoice;
+                    document.getElementById('voiceSelect').value = selectedVoice;
+                }
+                updateInputPlaceholder();
+            }
+
+            function updateTranslateDirUI(dir) {
+                document.querySelectorAll('.translate-dir-btn').forEach(btn => btn.classList.remove('active'));
+                if (dir === 'en2zh') document.getElementById('dirBtn1').classList.add('active');
+                else if (dir === 'zh2en') document.getElementById('dirBtn2').classList.add('active');
+                else if (dir === 'es2zh') document.getElementById('dirBtn3').classList.add('active');
+                updateReadLangOptions();
+            }
+
+            function updateInputPlaceholder() {
+                const placeholderMap = {
+                    'en2zh': '请输入英文句子（每行一个），系统将自动翻译为中文+西班牙语',
+                    'zh2en': '请输入中文句子（每行一个），系统将自动翻译为英文+西班牙语',
+                    'es2zh': '请输入西班牙语句子（每行一个），系统将自动翻译为中文+英文'
+                };
+                document.getElementById('contentInput').placeholder = placeholderMap[translateDir];
+            }
+
+            function updateReadLangOptions() {
+                readLangSelect.innerHTML = '';
+                let options = [];
+                
+                if (translateDir === 'en2zh') {
+                    options = [
+                        { value: 'en', text: '仅英文（原文）' },
+                        { value: 'zh', text: '仅中文' },
+                        { value: 'es', text: '仅西班牙语' },
+                        { value: 'en+zh', text: '英文+中文' },
+                        { value: 'en+es', text: '英文+西班牙语' },
+                        { value: 'zh+es', text: '中文+西班牙语' },
+                        { value: 'all', text: '全部三种语言' }
+                    ];
+                } else if (translateDir === 'zh2en') {
+                    options = [
+                        { value: 'zh', text: '仅中文（原文）' },
+                        { value: 'en', text: '仅英文' },
+                        { value: 'es', text: '仅西班牙语' },
+                        { value: 'zh+en', text: '中文+英文' },
+                        { value: 'zh+es', text: '中文+西班牙语' },
+                        { value: 'en+es', text: '英文+西班牙语' },
+                        { value: 'all', text: '全部三种语言' }
+                    ];
+                } else if (translateDir === 'es2zh') {
+                    options = [
+                        { value: 'es', text: '仅西班牙语（原文）' },
+                        { value: 'zh', text: '仅中文' },
+                        { value: 'en', text: '仅英文' },
+                        { value: 'es+zh', text: '西班牙语+中文' },
+                        { value: 'es+en', text: '西班牙语+英文' },
+                        { value: 'zh+en', text: '中文+英文' },
+                        { value: 'all', text: '全部三种语言' }
+                    ];
+                }
+                
+                options.forEach(opt => {
+                    const option = document.createElement('option');
+                    option.value = opt.value;
+                    option.textContent = opt.text;
+                    if (opt.value === (translateDir === 'en2zh' ? 'en' : translateDir === 'zh2en' ? 'zh' : 'es')) {
+                        option.selected = true;
+                        currentLangCombination = opt.value;
+                    }
+                    readLangSelect.appendChild(option);
+                });
+            }
+
+            // ########### 事件绑定（单一按钮切换，节省空间） ###########
+            function bindAllEvents() {
+                bindCoreButtons();
+                bindSentenceButtons();
+                bindDownloadModal();
+                bindGlobalStop();
+                bindCopyModeToggleEvents(); // 绑定单一按钮切换事件
+            }
+
+            // 绑定单一复制模式切换事件（点击+右键+长按）
+            function bindCopyModeToggleEvents() {
+                // 1. 单一按钮点击切换（核心，节省空间）
+                document.getElementById('copyModeToggleBtn').addEventListener('click', () => {
+                    toggleCopyMode();
+                });
+
+                // 2. 复制全文按钮 右键点击切换（事件委托，兼容动态生成元素）
+                document.addEventListener('contextmenu', (e) => {
+                    if (e.target.classList.contains('copy-all-btn')) {
+                        e.preventDefault(); // 阻止默认右键菜单
+                        toggleCopyMode(); // 直接调用切换方法
+                    }
+                });
+
+                // 3. 复制全文按钮 长按切换（事件委托，兼容移动端+动态元素）
+                let touchTimer = null;
+                document.addEventListener('touchstart', (e) => {
+                    if (e.target.classList.contains('copy-all-btn')) {
+                        touchTimer = setTimeout(() => {
+                            toggleCopyMode(); // 直接调用切换方法
+                        }, 800);
+                    }
+                });
+                document.addEventListener('touchend', () => clearTimeout(touchTimer));
+                document.addEventListener('touchmove', () => clearTimeout(touchTimer));
+            }
+
+            function bindCoreButtons() {
+                // 解析翻译按钮
+                document.getElementById('parseBtn').onclick = async function() {
+                    try {
+                        const input = document.getElementById('contentInput').value.trim();
+                        if (!input) { showToast('请输入需要翻译的句子！', 'error'); return; }
+                        const normalizedInput = input.replace(/\r\n/g, '\n');
+                        const allLines = normalizedInput.split('\n')
+                            .map(line => line.trim())
+                            .filter(line => line.length > 0);
+                        const sentenceList = document.getElementById('sentenceList');
+                        sentenceList.innerHTML = '<div class="loading">解析并翻译中，请稍候...</div>';
+                        
+                        resetEditState();
+                        parsedContent = '';
+                        savedSentenceData = [];
+                        currentSentenceIndex = 0;
+                        currentLangIndex = 0;
+                        isPaused = false;
+                        
+                        let sentenceIdx = 0;
+                        const sentenceItems = [];
+                        for (let i = 0; i < allLines.length; i++) {
+                            const sourceText = allLines[i];
+                            let englishText = '';
+                            let translationText = '';
+                            let spanishText = '';
+                            
+                            if (translateDir === 'en2zh') {
+                                englishText = sourceText;
+                                translationText = await translateText(sourceText, 'en', 'zh-CN');
+                                spanishText = await translateText(sourceText, 'en', 'es-MX');
+                            } else if (translateDir === 'zh2en') {
+                                translationText = sourceText;
+                                englishText = await translateText(sourceText, 'zh-CN', 'en');
+                                spanishText = await translateText(sourceText, 'zh-CN', 'es-MX');
+                            } else if (translateDir === 'es2zh') {
+                                spanishText = sourceText;
+                                translationText = await translateText(sourceText, 'es', 'zh-CN');
+                                englishText = await translateText(sourceText, 'es', 'en');
+                            }
+                            
+                            if (!translationText) translationText = '翻译失败';
+                            if (!englishText) englishText = '翻译失败';
+                            if (!spanishText) spanishText = '翻译失败';
+                            
+                            savedSentenceData.push({
+                                english: englishText,
+                                translation: translationText,
+                                spanish: spanishText
+                            });
+                            singleSentenceLoopMap.set(sentenceIdx, false);
+                            
+                            // 构建句子项（音频按钮保持蓝色「下载音频」，复制按钮随模式变化）
+                            const item = document.createElement('div');
+                            item.className = 'sentence-item';
+                            item.id = `sentence-${sentenceIdx}`;
+                            item.innerHTML = `
+                                <div class="edit-input english-input" contenteditable="false">
+                                    <span class="text-content">${englishText}</span>
+                                    <button class="copy-btn" data-idx="${sentenceIdx}" data-lang="en">复制英文</button>
+                                </div>
+                                <div class="edit-input translation-input" contenteditable="false">
+                                    <span class="text-content">${translationText}</span>
+                                    <button class="copy-btn" data-idx="${sentenceIdx}" data-lang="zh">复制中文</button>
+                                </div>
+                                <div class="edit-input spanish-input" contenteditable="false">
+                                    <span class="text-content">${spanishText}</span>
+                                    <button class="copy-btn" data-idx="${sentenceIdx}" data-lang="es">复制西语</button>
+                                </div>
+                                <div class="sentence-play-btns">
+                                    <button class="sentence-play-btn play-en-btn" data-idx="${sentenceIdx}" data-lang="en">播放英文</button>
+                                    <button class="sentence-play-btn play-zh-btn" data-idx="${sentenceIdx}" data-lang="zh">播放中文</button>
+                                    <button class="sentence-play-btn play-es-btn" data-idx="${sentenceIdx}" data-lang="es">播放西语</button>
+                                    <button class="sentence-play-btn play-all-btn" data-idx="${sentenceIdx}">播放全部</button>
+                                </div>
+                                <div class="sentence-controls">
+                                    <button class="single-loop-btn" data-idx="${sentenceIdx}">单次播放</button>
+                                    <button class="edit-btn" data-idx="${sentenceIdx}">编辑文本</button>
+                                    <button class="download-btn" data-idx="${sentenceIdx}">下载音频</button>
+                                    <button class="copy-all-btn" data-idx="${sentenceIdx}">${copyMode === 'withFlag' ? '🇬🇧🇨🇳🇪🇸 复制单句全文' : '复制单句全文'}</button>
+                                </div>
+                            `;
+                            sentenceItems.push(item);
+                            sentenceIdx++;
+                        }
+                        
+                        sentenceList.innerHTML = '';
+                        sentenceItems.forEach(item => sentenceList.appendChild(item));
+                        updateParsedContent();
+                        readWholeBtn.disabled = false;
+                        readLangSelect.disabled = false;
+                        wholePlayModeBtn.disabled = false;
+                        
+                        if (sentenceItems.length > 0) {
+                            activeSentenceIdx = 0;
+                            highlightSentence(0);
+                            scrollToSentenceCenter(0);
+                        }
+                        
+                        bindSentenceButtons(); // 重新绑定句子相关事件
+                        document.getElementById('contentInput').value = '';
+                    } catch (error) {
+                        document.getElementById('sentenceList').innerHTML = '';
+                        showToast('解析失败：' + error.message, 'error');
+                    }
+                };
+
+                // 翻译方向切换
+                document.getElementById('dirBtn1').onclick = () => {
+                    translateDir = 'en2zh';
+                    updateTranslateDirUI(translateDir);
+                    updateInputPlaceholder();
+                };
+                document.getElementById('dirBtn2').onclick = () => {
+                    translateDir = 'zh2en';
+                    updateTranslateDirUI(translateDir);
+                    updateInputPlaceholder();
+                };
+                document.getElementById('dirBtn3').onclick = () => {
+                    translateDir = 'es2zh';
+                    updateTranslateDirUI(translateDir);
+                    updateInputPlaceholder();
+                };
+
+                // 发音人设置
+                document.getElementById('voiceSelect').onchange = function() {
+                    selectedVoice = this.value;
+                };
+                document.getElementById('saveVoiceBtn').onclick = function() {
+                    const defaultSettings = JSON.parse(localStorage.getItem('translateDefaultSettings')) || {};
+                    defaultSettings.selectedVoice = selectedVoice;
+                    localStorage.setItem('translateDefaultSettings', JSON.stringify(defaultSettings));
+                    showToast('发音人设置保存成功！', 'success');
+                };
+
+                // 保存默认配置
+                document.getElementById('saveDefaultBtn').onclick = function() {
+                    const defaultSettings = {
+                        translateDir: translateDir,
+                        selectedVoice: selectedVoice
+                    };
+                    localStorage.setItem('translateDefaultSettings', JSON.stringify(defaultSettings));
+                    showToast('默认配置保存成功！', 'success');
+                };
+
+                // 整篇播放相关
+                readLangSelect.onchange = function() {
+                    currentLangCombination = this.value;
+                    currentSentenceIndex = 0;
+                    currentLangIndex = 0;
+                    isPaused = false;
+                    readWholeBtn.textContent = '整篇朗读';
+                };
+                readWholeBtn.onclick = function() {
+                    if (savedSentenceData.length === 0) {
+                        showToast('暂无内容可播放！', 'error');
+                        return;
+                    }
+                    if (currentAudio && !currentAudio.paused) {
+                        currentAudio.pause();
+                        isPaused = true;
+                        this.textContent = '继续播放';
+                        removeAllHighlights();
+                    } else if (isPaused) {
+                        currentAudio.play();
+                        isPaused = false;
+                        this.textContent = '整篇朗读';
+                        highlightSentence(activeSentenceIdx);
+                    } else {
+                        stopCurrentPlayback(false);
+                        currentSentenceIndex = 0;
+                        currentLangIndex = 0;
+                        playWholeByLang(currentLangCombination);
+                    }
+                };
+                wholePlayModeBtn.onclick = function() {
+                    wholePlayMode = wholePlayMode === 'single' ? 'loop' : 'single';
+                    this.textContent = wholePlayMode === 'single' ? '整篇单次' : '整篇循环';
+                };
+
+                // 保存文章
+                document.getElementById('saveBtn').onclick = function() {
+                    if (!parsedContent || savedSentenceData.length === 0) {
+                        showToast('请先解析翻译内容再保存！', 'error');
+                        return;
+                    }
+                    const firstLine = savedSentenceData[0].english || savedSentenceData[0].translation || savedSentenceData[0].spanish || '无标题文章';
+                    const name = firstLine.length > 20 ? firstLine.substring(0, 20) + '...' : firstLine;
+                    
+                    collections.push({
+                        name: name.trim(),
+                        content: parsedContent,
+                        timestamp: new Date().getTime()
+                    });
+                    saveCollections();
+                    renderCollectionList();
+                    showToast(`文章「${name}」保存成功！`, 'success');
+                };
+
+                // 语速调节
+                document.getElementById('rateSelect').onchange = function() {
+                    if (currentAudio) {
+                        currentAudio.playbackRate = parseFloat(this.value);
+                    }
+                };
+
+                // 收藏切换
+                document.getElementById('collectToggleBtn').onclick = function() {
+                    const collectionArea = document.getElementById('collectionArea');
+                    if (collectionArea.style.display === 'block') {
+                        collectionArea.style.display = 'none';
+                        this.textContent = '我的收藏';
+                    } else {
+                        collectionArea.style.display = 'block';
+                        this.textContent = '隐藏收藏';
+                    }
+                };
+            }
+
+            function bindSentenceButtons() {
+                // 句子点击高亮
+                document.querySelectorAll('.sentence-item').forEach(item => {
+                    item.onclick = function(e) {
+                        if (e.target.tagName === 'BUTTON' || e.target.parentElement.tagName === 'BUTTON') return;
+                        const idx = parseInt(this.id.split('-')[1]);
+                        activeSentenceIdx = idx;
+                        removeAllHighlights();
+                        highlightSentence(idx);
+                        if (currentAudio && !currentAudio.paused) {
+                            currentAudio.pause();
+                            isPaused = true;
+                            readWholeBtn.textContent = '继续播放';
+                        }
+                    };
+                });
+
+                // 单语言复制
+                document.querySelectorAll('.copy-btn').forEach(btn => {
+                    btn.onclick = function(e) {
+                        e.stopPropagation();
+                        const idx = parseInt(this.dataset.idx);
+                        const lang = this.dataset.lang;
+                        let text = '';
+                        if (lang === 'en') text = savedSentenceData[idx].english;
+                        else if (lang === 'zh') text = savedSentenceData[idx].translation;
+                        else if (lang === 'es') text = savedSentenceData[idx].spanish;
+                        
+                        hiddenContainer.value = text;
+                        hiddenContainer.select();
+                        document.execCommand('copy');
+                        showToast(`【${lang === 'en' ? '英文' : lang === 'zh' ? '中文' : '西语'}】复制成功！`, 'success');
+                    };
+                });
+
+                // 单句全文复制（单一按钮切换后正常生效）
+                document.querySelectorAll('.copy-all-btn').forEach(btn => {
+                    btn.onclick = function(e) {
+                        e.stopPropagation();
+                        const idx = parseInt(this.dataset.idx);
+                        const fullText = generateSingleSentenceFullText(idx);
+                        
+                        hiddenContainer.value = fullText;
+                        hiddenContainer.select();
+                        document.execCommand('copy');
+                        showToast('单句全文复制成功！', 'success');
+                    };
+                });
+
+                // 单句播放
+                document.querySelectorAll('.sentence-play-btn').forEach(btn => {
+                    btn.onclick = async function(e) {
+                        e.stopPropagation();
+                        const idx = parseInt(this.dataset.idx);
+                        const lang = this.dataset.lang;
+                        stopCurrentPlayback(true);
+                        
+                        if (this.classList.contains('play-all-btn')) {
+                            await playSentenceAudio(idx, 'en');
+                            await sleep(500);
+                            await playSentenceAudio(idx, 'zh');
+                            await sleep(500);
+                            await playSentenceAudio(idx, 'es');
+                        } else {
+                            await playSentenceAudio(idx, lang);
+                        }
+                    };
+                });
+
+                // 单句循环
+                document.querySelectorAll('.single-loop-btn').forEach(btn => {
+                    btn.onclick = function(e) {
+                        e.stopPropagation();
+                        const idx = parseInt(this.dataset.idx);
+                        const isLoop = singleSentenceLoopMap.get(idx);
+                        singleSentenceLoopMap.set(idx, !isLoop);
+                        this.textContent = !isLoop ? '循环播放' : '单次播放';
+                        showToast(`单句已切换为「${!isLoop ? '循环' : '单次'}」播放`, 'success');
+                    };
+                });
+
+                // 编辑文本（移除悬浮效果，仅保留纯文本编辑）
+                document.querySelectorAll('.edit-btn').forEach(btn => {
+                    btn.onclick = function(e) {
+                        e.stopPropagation();
+                        const idx = parseInt(this.dataset.idx);
+                        currentEditIdx = idx;
+                        isEditing = true;
+                        
+                        // 激活编辑状态（仅边框高亮，无悬浮栏）
+                        const sentenceItem = document.getElementById(`sentence-${idx}`);
+                        const editInputs = sentenceItem.querySelectorAll('.edit-input');
+                        editInputs.forEach(input => {
+                            input.contentEditable = true;
+                            input.style.border = '1px solid #2196f3';
+                        });
+                        
+                        highlightSentence(idx);
+                        showToast('编辑模式已激活，可直接修改文本！', 'success');
+                    };
+                });
+
+                // 音频下载（蓝色样式，名称保持「下载音频」）
+                document.querySelectorAll('.download-btn').forEach(btn => {
+                    btn.onclick = function(e) {
+                        e.stopPropagation();
+                        currentDownloadIdx = parseInt(this.dataset.idx);
+                        downloadModal.style.display = 'block';
+                        modalOverlay.style.display = 'block';
+                    };
+                });
+            }
+
+            function bindDownloadModal() {
+                cancelDownloadBtn.onclick = function() {
+                    downloadModal.style.display = 'none';
+                    modalOverlay.style.display = 'none';
+                    currentDownloadIdx = -1;
+                };
+                modalOverlay.onclick = function() {
+                    downloadModal.style.display = 'none';
+                    modalOverlay.style.display = 'none';
+                    currentDownloadIdx = -1;
+                };
+
+                // 选择语言并在新窗口打开音频（保留下载功能，蓝色样式）
+                document.querySelectorAll('.download-lang-option').forEach(option => {
+                    option.onclick = async function() {
+                        const lang = this.dataset.lang;
+                        const idx = currentDownloadIdx;
+                        let text = '';
+                        let langCode = '';
+                        
+                        if (lang === 'en') {
+                            text = savedSentenceData[idx].english;
+                            langCode = 'en-US';
+                        } else if (lang === 'zh') {
+                            text = savedSentenceData[idx].translation;
+                            langCode = 'zh-CN';
+                        } else if (lang === 'es') {
+                            text = savedSentenceData[idx].spanish;
+                            langCode = 'es-MX';
+                        }
+
+                        try {
+                            const audioUrl = await generateAudioUrl(text, langCode);
+                            window.open(audioUrl, '_blank', 'width=400,height=100,toolbar=no,menubar=no');
+                            showToast(`【${lang === 'en' ? '英文' : lang === 'zh' ? '中文' : '西语'}】音频已在新窗口打开（可右键保存）！`, 'success');
+                        } catch (error) {
+                            showToast('音频打开失败：' + error.message, 'error');
+                        }
+
+                        downloadModal.style.display = 'none';
+                        modalOverlay.style.display = 'none';
+                        currentDownloadIdx = -1;
+                    };
+                });
+            }
+
+            function bindGlobalStop() {
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') {
+                        stopCurrentPlayback(true);
+                        if (currentAudio) {
+                            currentAudio.pause();
+                            isPaused = true;
+                            readWholeBtn.textContent = '整篇朗读';
+                        }
+                        removeAllHighlights();
+                        activeSentenceIdx = -1;
+                    }
+                });
+            }
+
+            // ########### 辅助方法 ###########
+            async function playSentenceAudio(idx, lang) {
+                let text = '';
+                let langCode = '';
+                
+                if (lang === 'en') {
+                    text = savedSentenceData[idx].english;
+                    langCode = selectedVoice.includes('en') ? selectedVoice : 'en-US';
+                } else if (lang === 'zh') {
+                    text = savedSentenceData[idx].translation;
+                    langCode = selectedVoice.includes('zh') ? selectedVoice : 'zh-CN';
+                } else if (lang === 'es') {
+                    text = savedSentenceData[idx].spanish;
+                    langCode = selectedVoice.includes('es') ? selectedVoice : 'es-MX';
+                }
+
+                if (!text || text === '翻译失败') {
+                    showToast(`【${lang === 'en' ? '英文' : lang === 'zh' ? '中文' : '西语'}】无有效文本可播放！`, 'error');
+                    return;
+                }
+
+                try {
+                    const audioUrl = await generateAudioUrl(text, langCode);
+                    currentAudio = new Audio(audioUrl);
+                    currentAudio.playbackRate = parseFloat(document.getElementById('rateSelect').value);
+                    
+                    activeSentenceIdx = idx;
+                    removeAllHighlights();
+                    highlightSentence(idx);
+                    scrollToSentenceCenter(idx);
+
+                    await currentAudio.play();
+                    readWholeBtn.textContent = '暂停播放';
+                    isPaused = false;
+
+                    currentAudio.onended = function() {
+                        const isLoop = singleSentenceLoopMap.get(idx);
+                        if (isLoop) {
+                            playSentenceAudio(idx, lang);
+                        } else {
+                            currentAudio = null;
+                        }
+                    };
+
+                    currentAudio.onerror = function() {
+                        showToast(`【${lang === 'en' ? '英文' : lang === 'zh' ? '中文' : '西语'}】音频播放失败！`, 'error');
+                        currentAudio = null;
+                    };
+                } catch (error) {
+                    showToast(`音频播放异常：${error.message}`, 'error');
+                    currentAudio = null;
+                }
+            }
+
+            async function generateAudioUrl(text, langCode) {
+                const encodedText = encodeURIComponent(text);
+                return `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=${langCode}&total=1&idx=0&textlen=${text.length}&client=tw-ob&tl=${langCode}`;
+            }
+
+            async function translateText(text, fromLang, toLang) {
+                try {
+                    const encodedText = encodeURIComponent(text);
+                    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${fromLang}&tl=${toLang}&dt=t&q=${encodedText}`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    if (data && data[0] && data[0][0] && data[0][0][0]) {
+                        return data[0][0][0];
+                    }
+                    return '';
+                } catch (error) {
+                    console.error('翻译接口异常：', error);
+                    return '';
+                }
+            }
+
+            async function playWholeByLang(langCombination) {
+                if (currentSentenceIndex >= savedSentenceData.length) {
+                    if (wholePlayMode === 'loop') {
+                        currentSentenceIndex = 0;
+                        currentLangIndex = 0;
+                    } else {
+                        readWholeBtn.textContent = '整篇朗读';
+                        removeAllHighlights();
+                        activeSentenceIdx = -1;
+                        return;
+                    }
+                }
+
+                const currentSentence = savedSentenceData[currentSentenceIndex];
+                const langs = langCombination === 'all' 
+                    ? (translateDir === 'en2zh' ? ['en', 'zh', 'es'] : translateDir === 'zh2en' ? ['zh', 'en', 'es'] : ['es', 'zh', 'en'])
+                    : langCombination.split('+');
+
+                if (currentLangIndex >= langs.length) {
+                    currentSentenceIndex++;
+                    currentLangIndex = 0;
+                    return playWholeByLang(langCombination);
+                }
+
+                const lang = langs[currentLangIndex];
+                let text = '';
+                let langCode = '';
+
+                if (lang === 'en') {
+                    text = currentSentence.english;
+                    langCode = selectedVoice.includes('en') ? selectedVoice : 'en-US';
+                } else if (lang === 'zh') {
+                    text = currentSentence.translation;
+                    langCode = selectedVoice.includes('zh') ? selectedVoice : 'zh-CN';
+                } else if (lang === 'es') {
+                    text = currentSentence.spanish;
+                    langCode = selectedVoice.includes('es') ? selectedVoice : 'es-MX';
+                }
+
+                if (!text || text === '翻译失败') {
+                    currentLangIndex++;
+                    return playWholeByLang(langCombination);
+                }
+
+                try {
+                    const audioUrl = await generateAudioUrl(text, langCode);
+                    currentAudio = new Audio(audioUrl);
+                    currentAudio.playbackRate = parseFloat(document.getElementById('rateSelect').value);
+                    
+                    activeSentenceIdx = currentSentenceIndex;
+                    removeAllHighlights();
+                    highlightSentence(currentSentenceIndex);
+                    scrollToSentenceCenter(currentSentenceIndex);
+
+                    await currentAudio.play();
+                    readWholeBtn.textContent = '暂停播放';
+                    isPaused = false;
+
+                    currentAudio.onended = function() {
+                        currentLangIndex++;
+                        playWholeByLang(langCombination);
+                    };
+
+                    currentAudio.onerror = function() {
+                        showToast(`【${lang === 'en' ? '英文' : lang === 'zh' ? '中文' : '西语'}】整篇播放音频异常！`, 'error');
+                        currentLangIndex++;
+                        playWholeByLang(langCombination);
+                    };
+                } catch (error) {
+                    showToast(`整篇播放异常：${error.message}`, 'error');
+                    currentLangIndex++;
+                    playWholeByLang(langCombination);
+                }
+            }
+
+            function stopCurrentPlayback(clearAudio) {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio = null;
+                }
+                isPaused = false;
+                if (clearAudio) {
+                    readWholeBtn.textContent = '整篇朗读';
+                }
+            }
+
+            function highlightSentence(idx) {
+                const sentenceItem = document.getElementById(`sentence-${idx}`);
+                if (sentenceItem) {
+                    sentenceItem.classList.add('highlight');
+                }
+            }
+
+            function removeAllHighlights() {
+                document.querySelectorAll('.sentence-item').forEach(item => {
+                    item.classList.remove('highlight');
+                });
+            }
+
+            function scrollToSentenceCenter(idx) {
+                const sentenceItem = document.getElementById(`sentence-${idx}`);
+                if (sentenceItem) {
+                    const rect = sentenceItem.getBoundingClientRect();
+                    const windowHeight = window.innerHeight;
+                    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                    const targetY = rect.top + scrollTop - (windowHeight / 2) + (rect.height / 2);
+                    window.scrollTo({
+                        top: targetY,
+                        behavior: 'smooth'
+                    });
+                }
+            }
+
+            function resetEditState() {
+                isEditing = false;
+                currentEditIdx = -1;
+                document.querySelectorAll('.edit-input').forEach(input => {
+                    input.contentEditable = false;
+                    input.style.border = '1px solid #ddd';
+                });
+            }
+
+            function updateParsedContent() {
+                parsedContent = savedSentenceData.map(item => {
+                    return `英文：${item.english}\n中文：${item.translation}\n西语：${item.spanish}\n---`;
+                }).join('\n');
+            }
+
+            function saveCollections() {
+                localStorage.setItem('ttsArticleCollections', JSON.stringify(collections));
+            }
+
+            function restoreSentenceDataFromCollection(content) {
+                const sentenceData = [];
+                const blocks = content.split('---').filter(block => block.trim());
+                
+                blocks.forEach(block => {
+                    const lines = block.trim().split('\n');
+                    let english = '';
+                    let translation = '';
+                    let spanish = '';
+                    
+                    lines.forEach(line => {
+                        if (line.startsWith('英文：')) english = line.replace('英文：', '').trim();
+                        if (line.startsWith('中文：')) translation = line.replace('中文：', '').trim();
+                        if (line.startsWith('西语：')) spanish = line.replace('西语：', '').trim();
+                    });
+                    
+                    sentenceData.push({
+                        english: english,
+                        translation: translation,
+                        spanish: spanish
+                    });
+                });
+                
+                return sentenceData;
+            }
+
+            function renderCollectionList() {
+                const collectionList = document.getElementById('collectionList');
+                if (collections.length === 0) {
+                    collectionList.innerHTML = '<div class="tip">暂无收藏文章，点击「保存文章」添加</div>';
+                    return;
+                }
+
+                collectionList.innerHTML = '';
+                collections.forEach((item, idx) => {
+                    const collectionItem = document.createElement('div');
+                    collectionItem.className = 'collection-item';
+                    collectionItem.dataset.idx = idx;
+                    collectionItem.innerHTML = `
+                        <span class="drag-handle">☰</span>
+                        <span class="collection-name">${item.name}</span>
+                        <div class="collection-actions">
+                            <button class="play-btn">播放</button>
+                            <button class="delete-btn">删除</button>
+                        </div>
+                    `;
+                    collectionList.appendChild(collectionItem);
+
+                    // 收藏播放
+                    collectionItem.querySelector('.play-btn').onclick = function() {
+                        const content = item.content;
+                        savedSentenceData = restoreSentenceDataFromCollection(content);
+                        parsedContent = content;
+                        renderSentenceListFromCollection(savedSentenceData);
+                        readWholeBtn.disabled = false;
+                        readLangSelect.disabled = false;
+                        wholePlayModeBtn.disabled = false;
+                        document.getElementById('collectionArea').style.display = 'none';
+                        document.getElementById('collectToggleBtn').textContent = '我的收藏';
+                    };
+
+                    // 收藏删除
+                    collectionItem.querySelector('.delete-btn').onclick = function() {
+                        if (confirm(`确定删除文章「${item.name}」吗？`)) {
+                            collections.splice(idx, 1);
+                            saveCollections();
+                            renderCollectionList();
+                        }
+                    };
+                });
+            }
+
+            function renderSentenceListFromCollection(data) {
+                const sentenceList = document.getElementById('sentenceList');
+                sentenceList.innerHTML = '';
+                data.forEach((item, idx) => {
+                    const sentenceItem = document.createElement('div');
+                    sentenceItem.className = 'sentence-item';
+                    sentenceItem.id = `sentence-${idx}`;
+                    sentenceItem.innerHTML = `
+                        <div class="edit-input english-input" contenteditable="false">
+                            <span class="text-content">${item.english}</span>
+                            <button class="copy-btn" data-idx="${idx}" data-lang="en">复制英文</button>
+                        </div>
+                        <div class="edit-input translation-input" contenteditable="false">
+                            <span class="text-content">${item.translation}</span>
+                            <button class="copy-btn" data-idx="${idx}" data-lang="zh">复制中文</button>
+                        </div>
+                        <div class="edit-input spanish-input" contenteditable="false">
+                            <span class="text-content">${item.spanish}</span>
+                            <button class="copy-btn" data-idx="${idx}" data-lang="es">复制西语</button>
+                        </div>
+                        <div class="sentence-play-btns">
+                            <button class="sentence-play-btn play-en-btn" data-idx="${idx}" data-lang="en">播放英文</button>
+                            <button class="sentence-play-btn play-zh-btn" data-idx="${idx}" data-lang="zh">播放中文</button>
+                            <button class="sentence-play-btn play-es-btn" data-idx="${idx}" data-lang="es">播放西语</button>
+                            <button class="sentence-play-btn play-all-btn" data-idx="${idx}">播放全部</button>
+                        </div>
+                        <div class="sentence-controls">
+                            <button class="single-loop-btn" data-idx="${idx}">单次播放</button>
+                            <button class="edit-btn" data-idx="${idx}">编辑文本</button>
+                            <button class="download-btn" data-idx="${idx}">下载音频</button>
+                            <button class="copy-all-btn" data-idx="${idx}">${copyMode === 'withFlag' ? '🇬🇧🇨🇳🇪🇸 复制单句全文' : '复制单句全文'}</button>
+                        </div>
+                    `;
+                    sentenceList.appendChild(sentenceItem);
+                    singleSentenceLoopMap.set(idx, false);
+                });
+
+                if (data.length > 0) {
+                    activeSentenceIdx = 0;
+                    highlightSentence(0);
+                    scrollToSentenceCenter(0);
+                }
+                bindSentenceButtons();
+            }
+
+            function showToast(message, type = 'success') {
+                toast.textContent = message;
+                toast.className = `toast ${type}`;
+                toast.style.opacity = '1';
+                
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                }, 2000);
+            }
+
+            function sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            // 启动初始化
+            init();
+        });
+    </script>
+</body>
+</html>
